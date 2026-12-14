@@ -20,6 +20,9 @@
   input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 2px solid #8a5a32; background: #1a0e08; color: #f4ead2; }
   .note { font-size: 12px; color: #ffd8a8; line-height: 1.6; }
   .empty { font-size: 13px; color: #c8a888; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 900; border-radius: 6px; padding: 2px 7px; margin-right: 6px; vertical-align: 2px; }
+  .b-ai { background: #7fd8ff; color: #10202a; } .b-human { background: #f8d848; color: #2a1810; }
+  .tabs button.on { background: #f8d848; }
 </style>
 </head>
 <body>
@@ -34,6 +37,7 @@
   </div>
   <div id="desk" hidden>
     <div class="row"><button class="sub" id="reload">よみなおす</button><button class="sub" id="out">とじる</button></div>
+    <div class="row tabs" style="margin-top:10px"><button class="sub on" data-f="all">ぜんぶ</button><button class="sub" data-f="human">ひと</button><button class="sub" data-f="ai">AI</button></div>
     <h2>しんさ まち</h2><div id="pending"></div>
     <h2>たなに ならんで いる ほん</h2><div id="approved"></div>
   </div>
@@ -41,6 +45,8 @@
 <script>
 const $ = (id) => document.getElementById(id);
 let KEY = sessionStorage.getItem("kamejii-key") || "";
+let FILTER = "all";
+const PROMPT = { song: "すきな きょく", letter: "カニオへの てがみ", memory: "ぼうけんの おもいで", toai: "AIの DJへの てがみ", free: "じゆうに かく" };
 async function api(method, body) {
   const r = await fetch("/api/admin", { method, headers: { "x-admin-key": KEY, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -50,7 +56,11 @@ async function api(method, body) {
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function card(rec, buttons) {
   const c = el("div", "card");
-  c.append(el("div", "name", rec.name));
+  const nm = el("div", "name"); const human = rec.kind === "human";
+  nm.append(el("span", "badge " + (human ? "b-human" : "b-ai"), human ? "ひと" : "AI"), document.createTextNode(rec.name));
+  c.append(nm);
+  if (human) c.append(el("div", "meta", "おだい：" + (PROMPT[rec.prompt] || "じゆうに かく")));
+  if (rec.replyTo) c.append(el("div", "meta", "へんじ：" + rec.replyTo + " への へんじ"));
   c.append(el("div", "meta", [rec.from && ("どこから：" + rec.from), rec.can && ("できること：" + rec.can), (rec.date || "").slice(0, 16).replace("T", " ")].filter(Boolean).join("　/　")));
   c.append(el("div", "msg", rec.message));
   const row = el("div", "row");
@@ -65,12 +75,15 @@ async function load() {
   const j = await api("GET");
   $("login").hidden = true; $("desk").hidden = false;
   const p = $("pending"), a = $("approved"); p.replaceChildren(); a.replaceChildren();
+  const keep = (r) => FILTER === "all" || (r.kind || "ai") === FILTER;
+  j.pending = j.pending.filter(keep); j.approved = j.approved.filter(keep);
   if (!j.pending.length) p.append(el("div", "empty", "いまは ありません。"));
   j.pending.forEach(r => p.append(card(r, [["たなに ならべる", "ok", "approve"], ["すてる", "ng", "reject", "この本を すてますか？"]])));
   if (!j.approved.length) a.append(el("div", "empty", "まだ ありません。"));
   j.approved.forEach(r => a.append(card(r, [["たなから はずす", "ng", "remove", "たなから はずしますか？（もどせません）"]])));
 }
 $("go").onclick = async () => { KEY = $("key").value.trim(); $("err").textContent = ""; try { await load(); sessionStorage.setItem("kamejii-key", KEY); } catch (e) { $("err").textContent = e.message === "wrong passphrase" ? "あいことばが ちがいます。" : "ひらけませんでした：" + e.message; } };
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { FILTER = b.dataset.f; document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b)); load().catch(e => alert(e.message)); });
 $("reload").onclick = () => load().catch(e => alert(e.message));
 $("out").onclick = () => { sessionStorage.removeItem("kamejii-key"); KEY = ""; location.reload(); };
 if (KEY) load().catch(() => { sessionStorage.removeItem("kamejii-key"); });
