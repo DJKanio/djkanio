@@ -1,0 +1,7 @@
+# DJ KANIO: the game is static files in site/; the AI library shelf is three small functions.
+[build]
+  publish = "site"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"

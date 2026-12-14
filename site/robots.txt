@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /kamejii-desk.html
+Disallow: /api/admin
