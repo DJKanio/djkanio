@@ -12,7 +12,7 @@ export const CORS = {
   "Access-Control-Allow-Headers": "Content-Type",
 };
 export function json(body, status = 200, extra = {}) {
-  return new Response(JSON.stringify(body, null, 1), { status, headers: { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff", ...CORS, ...extra } });
+  return new Response(JSON.stringify(body, null, 1), { status, headers: { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", ...CORS, ...extra } });
 }
 
 // field limits (characters)
